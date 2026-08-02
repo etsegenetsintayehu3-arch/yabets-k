@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>VOYAGE — A Journey Through the Solar System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #04070D;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59,130,246,0.35);
+    --text-hi: #eef2ff;
+    --text-lo: rgba(226,232,255,0.62);
+    --glass: rgba(255,255,255,0.045);
+    --glass-brd: rgba(255,255,255,0.12);
+    --nav-h: 84px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{background:var(--bg);}
+  html,body{
+    background:var(--bg);
+    color:var(--text-hi);
+    font-family:'Inter',sans-serif;
+    overflow-x:hidden;
+    width:100%;
+    cursor:none;
+  }
+  @media (max-width: 900px){
+    html,body{cursor:auto;}
+  }
+  ::selection{background:var(--accent-soft);color:#fff;}
+
+  h1,h2,h3,.serif{font-family:'Cormorant Garamond',serif;}
+
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;}
+
+  /* ---------- cinematic loader ---------- */
+  #loader{
+    position:fixed;inset:0;z-index:9999;
+    background:radial-gradient(120% 100% at 50% 42%, #0a1224 0%, #04070D 62%, #020308 100%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    transition:opacity 1.1s ease, visibility 1.1s ease;
+    overflow:hidden;
+  }
+  #loader.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  #loader-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #loader-particles{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0.7;}
+  .loader-content{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;}
+  .loader-mark{
+    font-family:'Cormorant Garamond',serif;
+    font-size:15px;letter-spacing:0.55em;
+    color:var(--text-lo);text-transform:uppercase;margin-bottom:8px;
+  }
+  .loader-sub{
+    font-size:10.5px;letter-spacing:0.32em;text-transform:uppercase;color:rgba(226,232,255,0.35);
+    margin-bottom:150px;
+  }
+  .loader-track{width:220px;height:1px;background:rgba(255,255,255,0.12);position:relative;overflow:hidden;}
+  .loader-fill{position:absolute;left:0;top:0;height:100%;width:0%;background:linear-gradient(90deg,#3b82f6,#8b5cf6);box-shadow:0 0 12px #3b82f6;}
+  .loader-pct{margin-top:16px;font-size:11px;letter-spacing:0.2em;color:var(--text-lo);font-variant-numeric:tabular-nums;}
+  .loader-status{margin-top:6px;font-size:9.5px;letter-spacing:0.18em;text-transform:uppercase;color:rgba(226,232,255,0.3);height:14px;}
+
+  /* ---------- cursor ---------- */
+  #cursor-glow{
+    position:fixed;top:0;left:0;width:26px;height:26px;border-radius:50%;
+    border:1px solid rgba(255,255,255,0.55);
+    transform:translate(-50%,-50%);
+    pointer-events:none;z-index:9000;
+    transition:width .25s ease,height .25s ease,border-color .25s ease,background .25s ease;
+    mix-blend-mode:difference;
+  }
+  #cursor-dot{
+    position:fixed;top:0;left:0;width:5px;height:5px;border-radius:50%;
+    background:#fff;transform:translate(-50%,-50%);pointer-events:none;z-index:9001;
+  }
+  @media (max-width:900px){ #cursor-glow,#cursor-dot,#cursor-trail{display:none;} }
+  #cursor-trail{position:fixed;top:0;left:0;width:0;height:0;pointer-events:none;z-index:8999;}
+  .trail-dot{
+    position:fixed;top:0;left:0;width:4px;height:4px;border-radius:50%;
+    background:var(--accent);pointer-events:none;z-index:8999;opacity:0;
+    transform:translate(-50%,-50%);
+  }
+
+  /* ---------- background canvas ---------- */
+  #scene-canvas{position:fixed;inset:0;z-index:0;display:block;}
+  #bg-glow{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:radial-gradient(60% 50% at 78% 40%, var(--accent-soft), transparent 70%);
+    transition:background 1.4s ease;
+    mix-blend-mode:screen;
+  }
+  #grain{
+    position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0.035;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  /* ---------- cinematic transition / depth overlays ---------- */
+  #warp-overlay{
+    position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.06) 0deg 0.6deg, transparent 0.6deg 6deg),
+      radial-gradient(circle at 50% 50%, transparent 25%, rgba(4,7,13,0.92) 100%);
+    mix-blend-mode:screen;
+    transform:scale(1.15);
+  }
+  #cine-vignette{
+    position:fixed;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(2,3,7,0.72) 100%);
+  }
+  #lens-flare{position:fixed;top:0;left:0;z-index:5;pointer-events:none;opacity:0;will-change:transform,opacity;}
+  #lens-flare .core{
+    position:absolute;left:0;top:0;width:6px;height:6px;border-radius:50%;transform:translate(-50%,-50%);
+    background:#fff;box-shadow:0 0 30px 10px rgba(255,255,255,0.85), 0 0 110px 46px var(--accent-soft);
+  }
+  #lens-flare .streak{
+    position:absolute;left:0;top:0;width:380px;height:1px;transform:translate(-50%,-50%);
+    background:linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+  }
+  #heat-shimmer{
+    position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;
+    transition:opacity 1.4s ease;
+    background:linear-gradient(180deg, rgba(255,170,90,0.05), transparent 40%);
+    animation:heatWave 2.4s ease-in-out infinite;
+  }
+  body.on-mercury #heat-shimmer{opacity:1;}
+  @keyframes heatWave{
+    0%,100%{filter:blur(0px);transform:translateY(0);}
+    50%{filter:blur(0.6px);transform:translateY(-4px);}
+  }
+
+  .quote-block{
+    max-width:440px;margin:8px 0 30px;padding-left:18px;border-left:2px solid var(--accent);
+    font-family:'Cormorant Garamond',serif;font-style:italic;font-size:17px;line-height:1.6;
+    color:rgba(226,232,255,0.78);
+  }
+  @media (max-width:900px){ .quote-block{margin-left:auto;margin-right:auto;text-align:left;} }
+
+  /* split-text mask reveal */
+  .split-line{overflow:hidden;display:block;}
+  .letter{display:inline-block;will-change:transform,opacity;}
+
+  /* ---------- navbar ---------- */
+  header{
+    position:fixed;top:22px;left:50%;transform:translateX(-50%);
+    z-index:500;width:min(1180px,92vw);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-radius:100px;
+    background:rgba(8,12,22,0.28);
+    border:1px solid rgba(255,255,255,0.09);
+    backdrop-filter:blur(18px) saturate(140%);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    transition:background .5s ease, padding .5s ease, border-color .5s ease, box-shadow .5s ease;
+  }
+  header.scrolled{
+    background:rgba(6,9,16,0.62);
+    box-shadow:0 10px 40px rgba(0,0,0,0.35);
+    border-color:rgba(255,255,255,0.14);
+  }
+  .logo{
+    display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:0.24em;font-weight:500;
+  }
+  .logo-orb{width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#3b82f6 55%,#1e3a8a);box-shadow:0 0 10px #3b82f6;}
+  nav ul{list-style:none;display:flex;gap:34px;}
+  nav a{
+    font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-lo);
+    position:relative;padding-bottom:4px;transition:color .3s ease;
+  }
+  nav a::after{
+    content:'';position:absolute;left:0;bottom:0;width:0;height:1px;background:var(--accent);
+    transition:width .35s ease;
+  }
+  nav a:hover{color:#fff;}
+  nav a:hover::after{width:100%;}
+  .nav-links{display:flex;}
+  @media (max-width:860px){ .nav-links{display:none;} }
+  .cta-pill{
+    position:relative;overflow:hidden;
+    padding:11px 24px;border-radius:100px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;font-weight:500;
+    box-shadow:0 4px 24px rgba(59,130,246,0.35);
+    transition:transform .2s ease, box-shadow .3s ease;
+  }
+  .cta-pill:hover{box-shadow:0 6px 34px rgba(139,92,246,0.5);}
+
+  /* ---------- magnetic buttons generic ---------- */
+  .btn{
+    display:inline-flex;align-items:center;gap:10px;
+    position:relative;
+  }
+  .btn-outline{
+    padding:15px 30px;border-radius:100px;border:1px solid rgba(255,255,255,0.28);
+    font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-hi);
+    background:rgba(255,255,255,0.03);
+    transition:border-color .3s ease, background .3s ease;
+  }
+  .btn-outline:hover{border-color:rgba(255,255,255,0.7);background:rgba(255,255,255,0.07);}
+  .btn-solid{
+    padding:16px 32px;border-radius:100px;
+    background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff;
+    font-size:12.5px;letter-spacing:0.14em;text-transform:uppercase;font-weight:500;
+    box-shadow:0 8px 30px rgba(59,130,246,0.3);
+  }
+
+  /* ---------- layout scaffolding ---------- */
+  main{position:relative;z-index:10;}
+  section{
+    min-height:100vh;position:relative;display:flex;align-items:center;
+    padding:0 7vw;
+  }
+  .section-inner{
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;
+    width:100%;max-width:1400px;margin:0 auto;
+  }
+  .spacer-col{min-height:1px;}
+  @media (max-width:900px){
+    .section-inner{grid-template-columns:1fr;text-align:center;}
+    section{padding:0 6vw;}
+    .spacer-col{display:none;}
+  }
+
+  .eyebrow{
+    font-size:12.5px;letter-spacing:0.4em;text-transform:uppercase;color:var(--accent);
+    margin-bottom:18px;display:flex;align-items:center;gap:14px;font-weight:500;
+  }
+  .eyebrow::before{content:'';width:34px;height:1px;background:var(--accent);}
+  @media (max-width:900px){ .eyebrow{justify-content:center;} }
+
+  .planet-title{
+    font-weight:500;font-size:clamp(58px,10vw,148px);line-height:0.92;letter-spacing:0.01em;
+    margin-bottom:22px;
+  }
+  .planet-title .letter, .planet-title{
+    background:linear-gradient(180deg,#fff, rgba(255,255,255,0.55));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .planet-desc{
+    max-width:440px;font-size:16px;line-height:1.85;color:var(--text-lo);font-weight:300;margin-bottom:34px;
+  }
+  @media (max-width:900px){ .planet-desc{max-width:520px;margin-left:auto;margin-right:auto;} }
+
+  .btn-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:46px;}
+  @media (max-width:900px){ .btn-row{justify-content:center;} }
+
+  .fact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:520px;}
+  @media (max-width:620px){ .fact-grid{grid-template-columns:repeat(2,1fr);max-width:420px;margin:0 auto;} }
+  .fact-card{
+    padding:18px 16px;border-radius:16px;
+    background:var(--glass);border:1px solid var(--glass-brd);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    transition:transform .25s ease, box-shadow .35s ease, border-color .35s ease;
+    will-change:transform;
+  }
+  .fact-card:hover{border-color:rgba(255,255,255,0.3);box-shadow:0 14px 40px rgba(0,0,0,0.35), 0 0 24px var(--accent-soft);}
+  .fact-label{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-lo);margin-bottom:6px;}
+  .fact-value{font-size:16px;font-weight:500;letter-spacing:0.01em;}
+
+  /* hero specific */
+  #hero{padding-top:var(--nav-h);}
+  .hero-tag{font-size:13px;letter-spacing:0.1em;color:var(--text-lo);max-width:380px;margin-bottom:0;}
+  .scroll-cue{
+    position:absolute;left:50%;bottom:38px;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+    font-size:10.5px;letter-spacing:0.3em;text-transform:uppercase;color:var(--text-lo);
+    opacity:0.85;
+  }
+  .scroll-cue .line{width:1px;height:36px;background:linear-gradient(180deg,rgba(255,255,255,0.7),transparent);
+    animation:scrollLine 1.8s ease-in-out infinite;}
+  @keyframes scrollLine{0%{transform:scaleY(0);transform-origin:top;}50%{transform:scaleY(1);transform-origin:top;}51%{transform-origin:bottom;}100%{transform:scaleY(0);transform-origin:bottom;}}
+
+  /* progress rail with planet dots */
+  #rail{
+    position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:400;
+    display:flex;flex-direction:column;gap:16px;align-items:center;
+  }
+  @media (max-width:900px){ #rail{display:none;} }
+  .rail-dot{
+    width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.25);
+    transition:all .4s ease;position:relative;cursor:pointer;
+  }
+  .rail-dot.active{background:#fff;box-shadow:0 0 10px var(--accent);transform:scale(1.5);}
+  .rail-dot .rail-label{
+    position:absolute;right:20px;top:50%;transform:translateY(-50%);
+    font-size:10px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-lo);
+    white-space:nowrap;opacity:0;transition:opacity .3s ease;pointer-events:none;
+  }
+  .rail-dot:hover .rail-label{opacity:1;}
+
+  /* section reveal targets */
+  .reveal{opacity:0;transform:translateY(36px);}
+  .planet-title.reveal{opacity:1;transform:none;}
+
+  /* footer */
+  footer{
+    position:relative;z-index:10;padding:120px 7vw 50px;
+    background:linear-gradient(180deg, transparent, rgba(4,7,13,0.9) 30%, #04070D 60%);
+  }
+  .footer-inner{max-width:1200px;margin:0 auto;}
+  .footer-top{
+    display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:40px;
+    padding-bottom:56px;border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .footer-title{font-size:clamp(34px,5vw,64px);font-weight:500;max-width:560px;line-height:1.05;}
+  .newsletter{display:flex;gap:0;border-bottom:1px solid rgba(255,255,255,0.3);padding-bottom:10px;min-width:280px;}
+  .newsletter input{
+    background:transparent;border:none;outline:none;color:#fff;font-size:14px;flex:1;font-family:'Inter',sans-serif;
+  }
+  .newsletter input::placeholder{color:var(--text-lo);}
+  .newsletter button{background:none;border:none;color:#fff;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;}
+  .footer-bottom{display:flex;justify-content:space-between;align-items:center;padding-top:34px;flex-wrap:wrap;gap:20px;}
+  .social-row{display:flex;gap:18px;}
+  .social-row a{
+    width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);
+    display:flex;align-items:center;justify-content:center;transition:border-color .3s, background .3s;
+  }
+  .social-row a:hover{border-color:rgba(255,255,255,0.5);background:rgba(255,255,255,0.06);}
+  .copyright{font-size:12px;color:var(--text-lo);letter-spacing:0.04em;}
+  #footer-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;opacity:0.6;}
+
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+</style>
+</head>
+<body>
+
+  <div id="loader">
+    <canvas id="loader-canvas"></canvas>
+    <canvas id="loader-particles"></canvas>
+    <div class="loader-content">
+      <div class="loader-mark">Voyage</div>
+      <div class="loader-sub">A Journey Through the Solar System</div>
+      <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
+      <div class="loader-pct" id="loaderPct">0%</div>
+      <div class="loader-status" id="loaderStatus">Calibrating orbit</div>
+    </div>
+  </div>
+
+  <div id="cursor-glow"></div>
+  <div id="cursor-dot"></div>
+  <div id="cursor-trail"></div>
+
+  <canvas id="scene-canvas"></canvas>
+  <div id="bg-glow"></div>
+  <div id="warp-overlay"></div>
+  <div id="cine-vignette"></div>
+  <div id="heat-shimmer"></div>
+  <div id="lens-flare"><div class="streak"></div><div class="core"></div></div>
+  <div id="grain"></div>
+
+  <header id="siteHeader">
+    <div class="logo"><span class="logo-orb"></span> VOYAGE</div>
+    <nav class="nav-links">
+      <ul>
+        <li><a href="#hero">Planets</a></li>
+        <li><a href="#mercury">Solar System</a></li>
+        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#timeline">Timeline</a></li>
+        <li><a href="#footer">Explore</a></li>
+      </ul>
+    </nav>
+    <a href="#footer" class="cta-pill" data-magnetic>Begin Journey</a>
+  </header>
+
+  <div id="rail"></div>
+
+  <main>
+
+    <section id="hero">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">The Blue Planet</div>
+          <h1 class="planet-title reveal">EARTH</h1>
+          <p class="planet-desc reveal">Home. A pale blue marble wrapped in cloud and ocean, the only known world where the story of life has ever been told. Scroll to leave it behind.</p>
+          <div class="btn-row reveal">
+            <a href="#mercury" class="btn-solid btn" data-magnetic>Learn More</a>
+            <a href="#gallery" class="btn-outline btn" data-magnetic>Watch Journey</a>
+          </div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+      <div class="scroll-cue"><span>Scroll</span><span class="line"></span></div>
+    </section>
+
+    <section id="mercury" data-planet="mercury">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">01 — The Swift One</div>
+          <h2 class="planet-title reveal">MERCURY</h2>
+          <p class="planet-desc reveal">Scarred by aeons of impacts and scorched by unfiltered starlight, Mercury races around the Sun faster than any other world — a cratered relic with almost no atmosphere to soften its extremes.</p>
+          <div class="fact-grid reveal" data-facts="mercury"></div>
+          <div class="quote-block reveal" data-quote="mercury"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="venus" data-planet="venus">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">02 — The Morning Star</div>
+          <h2 class="planet-title reveal">VENUS</h2>
+          <p class="planet-desc reveal">Wrapped in thick, luminous cloud, Venus is a runaway greenhouse — the hottest world in the solar system, hidden beneath a golden shroud of sulfuric haze.</p>
+          <div class="fact-grid reveal" data-facts="venus"></div>
+          <div class="quote-block reveal" data-quote="venus"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="earth" data-planet="earth">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">03 — Our World</div>
+          <h2 class="planet-title reveal">EARTH</h2>
+          <p class="planet-desc reveal">A thin blue film of atmosphere, oceans that cover most of the surface, and a single moon holding it all in a gentle, steady rhythm. As far as we know — the only one like it.</p>
+          <div class="fact-grid reveal" data-facts="earth"></div>
+          <div class="quote-block reveal" data-quote="earth"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="mars" data-planet="mars">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">04 — The Red Frontier</div>
+          <h2 class="planet-title reveal">MARS</h2>
+          <p class="planet-desc reveal">Iron oxide paints its dust the colour of rust. Ancient riverbeds and towering volcanoes hint at a wetter, warmer past — and a future some hope to reach.</p>
+          <div class="fact-grid reveal" data-facts="mars"></div>
+          <div class="quote-block reveal" data-quote="mars"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="jupiter" data-planet="jupiter">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">05 — The Giant</div>
+          <h2 class="planet-title reveal">JUPITER</h2>
+          <p class="planet-desc reveal">A world so vast it could swallow every other planet combined. Storms the size of continents churn for centuries beneath bands of ammonia cloud.</p>
+          <div class="fact-grid reveal" data-facts="jupiter"></div>
+          <div class="quote-block reveal" data-quote="jupiter"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="saturn" data-planet="saturn">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">06 — The Ringed Jewel</div>
+          <h2 class="planet-title reveal">SATURN</h2>
+          <p class="planet-desc reveal">Countless fragments of ice and rock, some no bigger than a grain of sand, orbit together to form the most breathtaking rings in the solar system.</p>
+          <div class="fact-grid reveal" data-facts="saturn"></div>
+          <div class="quote-block reveal" data-quote="saturn"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="uranus" data-planet="uranus">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">07 — The Tilted World</div>
+          <h2 class="planet-title reveal">URANUS</h2>
+          <p class="planet-desc reveal">Knocked onto its side long ago, Uranus rolls around the Sun rather than spins — a calm, pale-cyan world of icy methane cloud.</p>
+          <div class="fact-grid reveal" data-facts="uranus"></div>
+          <div class="quote-block reveal" data-quote="uranus"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="neptune" data-planet="neptune">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">08 — The Distant Blue</div>
+          <h2 class="planet-title reveal">NEPTUNE</h2>
+          <p class="planet-desc reveal">The furthest planet from the Sun is also its windiest — supersonic storms tear across a deep, cold blue that borders on the edge of dark.</p>
+          <div class="fact-grid reveal" data-facts="neptune"></div>
+          <div class="quote-block reveal" data-quote="neptune"></div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="pluto" data-planet="pluto">
+      <div class="section-inner">
+        <div>
+          <div class="eyebrow">09 — The Distant Heart</div>
+          <h2 class="planet-title reveal">PLUTO</h2>
+          <p class="planet-desc reveal">Tiny and icy, drifting in near-permanent twilight at the solar system's frontier, Pluto still holds a nitrogen-ice heart big enough to be seen from a billion miles away.</p>
+          <div class="fact-grid reveal" data-facts="pluto"></div>
+          <div class="quote-block reveal" data-quote="pluto"></div>
+          <div class="btn-row reveal">
+            <a href="#hero" class="btn-outline btn" data-magnetic>Return to Earth</a>
+            <a href="#footer" class="btn-solid btn" data-magnetic>Continue the Voyage</a>
+          </div>
+        </div>
+        <div class="spacer-col"></div>
+      </div>
+    </section>
+
+    <section id="gallery" style="min-height:auto;padding:160px 7vw;">
+      <div style="max-width:1200px;margin:0 auto;width:100%;">
+        <div class="eyebrow" style="justify-content:center;">The Gallery</div>
+        <h2 class="serif reveal" style="font-size:clamp(32px,4vw,52px);text-align:center;margin-bottom:60px;font-weight:500;">Nine worlds, one story</h2>
+        <div id="galleryGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;"></div>
+      </div>
+    </section>
+
+    <section id="timeline" style="min-height:auto;padding:60px 7vw 160px;">
+      <div style="max-width:900px;margin:0 auto;width:100%;">
+        <div class="eyebrow" style="justify-content:center;">The Timeline</div>
+        <h2 class="serif reveal" style="font-size:clamp(32px,4vw,52px);text-align:center;margin-bottom:60px;font-weight:500;">4.6 billion years, in brief</h2>
+        <div id="timelineList" style="display:flex;flex-direction:column;gap:0;"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="footer">
+    <canvas id="footer-canvas"></canvas>
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div class="footer-title serif">Every voyage begins with a single point of light.</div>
+        <div>
+          <div class="newsletter">
+            <input type="email" placeholder="Your email address" aria-label="Email address">
+            <button data-magnetic>Subscribe →</button>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <div class="social-row">
+          <a href="#" aria-label="Twitter"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 5.9c-.7.3-1.5.6-2.3.7.8-.5 1.5-1.3 1.8-2.3-.8.5-1.7.8-2.6 1a4.1 4.1 0 0 0-7 3.7A11.7 11.7 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.3 5.5c-.7 0-1.3-.2-1.9-.5v.1c0 2 1.4 3.6 3.3 4a4.2 4.2 0 0 1-1.9.1 4.1 4.1 0 0 0 3.8 2.8A8.2 8.2 0 0 1 2 18.4a11.6 11.6 0 0 0 6.3 1.9c7.5 0 11.7-6.3 11.7-11.7v-.5c.8-.6 1.5-1.3 2-2.2z" stroke="white" stroke-width="0" fill="white" opacity="0.85"/></svg></a>
+          <a href="#" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" opacity="0.85"><rect x="3" y="3" width="18" height="18" rx="5" stroke-width="1.5"/><circle cx="12" cy="12" r="4" stroke-width="1.5"/><circle cx="17.2" cy="6.8" r="1"/></svg></a>
+          <a href="#" aria-label="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" opacity="0.85"><rect x="2.5" y="5.5" width="19" height="13" rx="4" stroke-width="1.5"/><path d="M10.5 9.5l5 2.5-5 2.5v-5z" fill="white" stroke="none"/></svg></a>
+        </div>
+        <div class="copyright">© 2026 Voyage Studio. A cinematic journey through the solar system.</div>
+      </div>
+    </div>
+  </footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  gsap.registerPlugin(ScrollTrigger);
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+  /* =========================================================
+     LENIS — buttery smooth scroll, synced to GSAP's ticker so
+     ScrollTrigger and the WebGL scene never fall a frame behind.
+  ==========================================================*/
+  var lenis = null;
+  if(typeof Lenis !== 'undefined' && !reduceMotion){
+    lenis = new Lenis({
+      duration: 1.15,
+      easing: function(t){ return Math.min(1, 1.001 - Math.pow(2, -10*t)); },
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: isTouch ? 1.6 : 2,
+      infinite: false
+    });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function(time){ lenis.raf(time*1000); });
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* =========================================================
+     PLANET DATA
+  ==========================================================*/
+  var PLANETS = [
+    {
+      id:'earth', name:'Earth', order:0,
+      base:'#1c3f7a', mid:'#2f6fdb', highlight:'#8fd3ff', accent:'#3b82f6',
+      clouds:true, moon:true, rings:false, storm:false, atmosphere:'#5ab7ff',
+      rot:0.9,
+      facts:[['Distance from Sun','149.6M km'],['Diameter','12,742 km'],['Gravity','9.8 m/s²'],['Avg. Temp','15°C'],['Orbital Period','365.25 days'],['Moons','1']],
+      quote:"A pale blue dot, suspended in a sunbeam \u2014 the only home we have ever known."
+    },
+    {
+      id:'mercury', name:'Mercury', order:1,
+      base:'#463b34', mid:'#8c8478', highlight:'#c8beae', accent:'#a68a6d',
+      clouds:false, moon:false, rings:false, storm:false, atmosphere:'#c9a876',
+      rot:1.6,
+      facts:[['Distance from Sun','57.9M km'],['Diameter','4,879 km'],['Gravity','3.7 m/s²'],['Temp Range','-180° to 430°C'],['Orbital Period','88 days'],['Moons','0']],
+      quote:"The closest world to the Sun, and the least forgiving."
+    },
+    {
+      id:'venus', name:'Venus', order:2,
+      base:'#7a5225', mid:'#dba966', highlight:'#f3d9a4', accent:'#e8c39e',
+      clouds:true, moon:false, rings:false, storm:false, atmosphere:'#f0b060',
+      rot:0.4,
+      facts:[['Distance from Sun','108.2M km'],['Diameter','12,104 km'],['Gravity','8.87 m/s²'],['Surface Temp','465°C'],['Orbital Period','225 days'],['Moons','0']],
+      quote:"Beneath the brightest light in our sky lies the harshest surface in the solar system."
+    },
+    {
+      id:'mars', name:'Mars', order:3,
+      base:'#5c1f0f', mid:'#b5461f', highlight:'#e08a5c', accent:'#c1440e',
+      clouds:false, moon:false, rings:false, storm:false, atmosphere:'#e07a4a', dust:true,
+      rot:0.95,
+      facts:[['Distance from Sun','227.9M km'],['Diameter','6,779 km'],['Gravity','3.71 m/s²'],['Avg. Temp','-63°C'],['Orbital Period','687 days'],['Moons','2']],
+      quote:"Every dune and dry riverbed hints at a warmer, wetter world."
+    },
+    {
+      id:'jupiter', name:'Jupiter', order:4,
+      base:'#7a5a3a', mid:'#c88b3a', highlight:'#f0d5a8', accent:'#c88b3a',
+      clouds:false, moon:false, rings:false, storm:true, atmosphere:'#e0b070', bands:true,
+      rot:1.3,
+      facts:[['Distance from Sun','778.5M km'],['Diameter','139,820 km'],['Gravity','24.79 m/s²'],['Cloud-top Temp','-110°C'],['Orbital Period','11.86 years'],['Moons','95']],
+      quote:"A storm larger than Earth itself has raged for centuries."
+    },
+    {
+      id:'saturn', name:'Saturn', order:5,
+      base:'#7a6738', mid:'#e3c16f', highlight:'#f6e5b8', accent:'#e3c16f',
+      clouds:false, moon:false, rings:true, storm:false, atmosphere:'#f0d68a', bands:true,
+      rot:1.1,
+      facts:[['Distance from Sun','1.43B km'],['Diameter','116,460 km'],['Gravity','10.44 m/s²'],['Cloud-top Temp','-140°C'],['Orbital Period','29.5 years'],['Moons','146']],
+      quote:"Rings built from a trillion pieces of ice, each holding perfect formation."
+    },
+    {
+      id:'uranus', name:'Uranus', order:6,
+      base:'#2c6b68', mid:'#7fd4cc', highlight:'#c8f5f0', accent:'#a0e8e0',
+      clouds:false, moon:false, rings:true, storm:false, atmosphere:'#9fe8e0',
+      rot:0.5,
+      facts:[['Distance from Sun','2.87B km'],['Diameter','50,724 km'],['Gravity','8.69 m/s²'],['Cloud-top Temp','-195°C'],['Orbital Period','84 years'],['Moons','28']],
+      quote:"A world tipped on its side, rolling quietly through the dark."
+    },
+    {
+      id:'neptune', name:'Neptune', order:7,
+      base:'#132a7a', mid:'#2b4bde', highlight:'#7fa0ff', accent:'#3b5bfd',
+      clouds:false, moon:false, rings:false, storm:true, atmosphere:'#5b7bff',
+      rot:0.6,
+      facts:[['Distance from Sun','4.50B km'],['Diameter','49,244 km'],['Gravity','11.15 m/s²'],['Cloud-top Temp','-200°C'],['Orbital Period','164.8 years'],['Moons','16']],
+      quote:"Here, the wind moves faster than sound."
+    },
+    {
+      id:'pluto', name:'Pluto', order:8,
+      base:'#4a4038', mid:'#a89a8a', highlight:'#e5dccb', accent:'#cbd5e1',
+      clouds:false, moon:false, rings:false, storm:false, atmosphere:'#cbd5e1', snow:true,
+      rot:0.7,
+      facts:[['Distance from Sun','5.91B km'],['Diameter','2,377 km'],['Gravity','0.62 m/s²'],['Surface Temp','-225°C'],['Orbital Period','248 years'],['Moons','5']],
+      quote:"Small, cold, and farther from home than any journey before it."
+    }
+  ];
+  var order = ['earth','mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+
+  /* =========================================================
+     BUILD FACT CARDS + GALLERY + TIMELINE (DOM)
+  ==========================================================*/
+  function icon(label){
+    var map = {
+      'Distance from Sun':'&#9737;', 'Diameter':'&#8734;', 'Gravity':'&#8595;',
+      'Avg. Temp':'&#9729;', 'Temp Range':'&#9729;', 'Surface Temp':'&#9729;', 'Cloud-top Temp':'&#9729;',
+      'Orbital Period':'&#8635;', 'Moons':'&#9789;'
+    };
+    return map[label] || '&#9737;';
+  }
+  function parseCountable(str){
+    var m = str.match(/^(-?[\d,]+(\.\d+)?)/);
+    if(!m) return null;
+    var raw = m[1];
+    var target = parseFloat(raw.replace(/,/g,''));
+    if(isNaN(target)) return null;
+    var decimals = (raw.split('.')[1]||'').length;
+    return {target:target, decimals:decimals, suffix:str.slice(raw.length)};
+  }
+  document.querySelectorAll('[data-facts]').forEach(function(el){
+    var p = PLANETS.find(function(x){return x.id===el.getAttribute('data-facts');});
+    if(!p) return;
+    p.facts.forEach(function(f){
+      var card = document.createElement('div');
+      card.className='fact-card';
+      var parsed = parseCountable(f[1]);
+      var valueHTML;
+      if(parsed){
+        valueHTML = '<span class="count-num" data-target="'+parsed.target+'" data-decimals="'+parsed.decimals+'">0</span>'+parsed.suffix;
+      } else {
+        valueHTML = f[1];
+      }
+      card.innerHTML = '<div class="fact-label">'+f[0]+'</div><div class="fact-value">'+valueHTML+'</div>';
+      el.appendChild(card);
+    });
+  });
+
+  // animate number counters once their section enters view
+  function animateCounters(root){
+    root.querySelectorAll('.count-num').forEach(function(span){
+      if(span.dataset.done) return;
+      span.dataset.done = '1';
+      var target = parseFloat(span.dataset.target);
+      var decimals = parseInt(span.dataset.decimals,10)||0;
+      var proxy = {v:0};
+      gsap.to(proxy, {
+        v:target, duration:1.6, ease:'power2.out', delay:0.15,
+        onUpdate:function(){ span.textContent = proxy.v.toFixed(decimals); }
+      });
+    });
+  }
+
+  document.querySelectorAll('[data-quote]').forEach(function(el){
+    var p = PLANETS.find(function(x){return x.id===el.getAttribute('data-quote');});
+    if(!p || !p.quote) return;
+    el.innerHTML = '“'+p.quote+'”';
+  });
+
+  var galleryGrid = document.getElementById('galleryGrid');
+  PLANETS.slice().sort(function(a,b){return a.order-b.order;}).forEach(function(p){
+    var cell = document.createElement('div');
+    cell.style.cssText = 'aspect-ratio:1;border-radius:20px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.1);cursor:pointer;';
+    cell.innerHTML = '<div style="position:absolute;inset:0;background:radial-gradient(circle at 35% 30%,'+p.highlight+', '+p.mid+' 45%, '+p.base+' 100%);"></div>'+
+      '<div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,0.75));"></div>'+
+      '<div style="position:absolute;left:18px;bottom:16px;font-family:\'Cormorant Garamond\',serif;font-size:22px;letter-spacing:0.04em;">'+p.name+'</div>';
+    cell.addEventListener('click', function(){
+      document.getElementById(p.id===  'earth' && p.order===0 ? 'hero' : p.id).scrollIntoView({behavior:'smooth'});
+    });
+    galleryGrid.appendChild(cell);
+  });
+
+  var TIMELINE = [
+    ['4.6 billion years ago','A collapsing cloud of gas and dust gives birth to the Sun and the swirling disk that would become its planets.'],
+    ['4.5 billion years ago','The rocky worlds — Mercury, Venus, Earth and Mars — finish forming from the inner disk.'],
+    ['4.0 billion years ago','A period of heavy bombardment scars every solid surface in the solar system.'],
+    ['3.8 billion years ago','Liquid water pools on early Earth; the first hints of life begin to stir.'],
+    ['1930','Pluto is discovered at the solar system\'s frontier, redefining its outer edge.'],
+    ['Today','Nine worlds, uncounted moons, and one long, unfinished story of exploration.']
+  ];
+  var timelineList = document.getElementById('timelineList');
+  TIMELINE.forEach(function(t,i){
+    var row = document.createElement('div');
+    row.className='reveal';
+    row.style.cssText='display:flex;gap:28px;padding:26px 0;border-bottom:1px solid rgba(255,255,255,0.08);align-items:baseline;';
+    row.innerHTML = '<div style="min-width:170px;font-size:13px;letter-spacing:0.1em;color:var(--accent);text-transform:uppercase;">'+t[0]+'</div>'+
+      '<div style="font-size:16px;color:var(--text-lo);font-weight:300;line-height:1.7;">'+t[1]+'</div>';
+    timelineList.appendChild(row);
+  });
+
+  /* rail dots */
+  var rail = document.getElementById('rail');
+  order.forEach(function(id,i){
+    if(i>0 && order[i]===order[i-1]) return;
+  });
+  var railIds = ['hero','mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+  var railNames = ['Hero','Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'];
+  railIds.forEach(function(id,i){
+    var d = document.createElement('div');
+    d.className='rail-dot';
+    d.dataset.target = id;
+    d.innerHTML = '<span class="rail-label">'+railNames[i]+'</span>';
+    d.addEventListener('click', function(){document.getElementById(id).scrollIntoView({behavior:'smooth'});});
+    rail.appendChild(d);
+  });
+
+  /* =========================================================
+     THREE.JS SCENE
+  ==========================================================*/
+  var lensFlareEl = document.getElementById('lens-flare');
+  var warpOverlayEl = document.getElementById('warp-overlay');
+  var warpBoost = 0;      // 0..1, drives star-streak speed during transitions
+  var warpZoomPunch = 0;  // camera radius punch-in during warp
+
+  var canvas = document.getElementById('scene-canvas');
+  var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.1, 100);
+  camera.position.set(0,0,9);
+  var cameraChoreo = {theta:0, phi:0, radius:9};
+  var cameraChoreoSmoothed = {theta:0, phi:0, radius:30}; // starts far out; loader zooms this in on reveal
+
+  var isMobile = window.innerWidth < 900;
+  var targetX = isMobile ? 0 : 2.0;
+
+  // lighting
+  var sun = new THREE.DirectionalLight(0xffffff, 2.1);
+  sun.position.set(-6,3,6);
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x223355, 0.55));
+  var rim = new THREE.PointLight(0x6fa8ff, 1.1, 30);
+  rim.position.set(4,-2,-4);
+  scene.add(rim);
+
+  /* ---- starfield (two depth layers) ---- */
+  function makeStars(count, size, spread, color){
+    var geo = new THREE.BufferGeometry();
+    var pos = new Float32Array(count*3);
+    for(var i=0;i<count;i++){
+      var r = spread*(0.4+Math.random()*0.6);
+      var theta = Math.random()*Math.PI*2;
+      var phi = Math.acos(2*Math.random()-1);
+      pos[i*3]   = r*Math.sin(phi)*Math.cos(theta);
+      pos[i*3+1] = r*Math.sin(phi)*Math.sin(theta);
+      pos[i*3+2] = r*Math.cos(phi) - 10;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+    var mat = new THREE.PointsMaterial({size:size, color:color, transparent:true, opacity:0.85, sizeAttenuation:true});
+    return new THREE.Points(geo, mat);
+  }
+  var starsNear = makeStars(isMobile?450:900, 0.045, 30, 0xffffff);
+  var starsFar = makeStars(isMobile?700:1400, 0.02, 55, 0x9db4ff);
+  scene.add(starsFar); scene.add(starsNear);
+
+  /* ---- nebula (soft additive sprites) ---- */
+  function nebulaTexture(){
+    var c = document.createElement('canvas'); c.width=c.height=256;
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(128,128,0,128,128,128);
+    g.addColorStop(0,'rgba(120,150,255,0.55)');
+    g.addColorStop(0.5,'rgba(90,80,200,0.18)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,256,256);
+    return new THREE.CanvasTexture(c);
+  }
+  var nebTex = nebulaTexture();
+  var nebulaGroup = new THREE.Group();
+  var nebCount = isMobile ? 4 : 8;
+  for(var n=0;n<nebCount;n++){
+    var nm = new THREE.SpriteMaterial({map:nebTex, transparent:true, opacity:0.3+Math.random()*0.22, depthWrite:false, blending:THREE.AdditiveBlending});
+    var sp = new THREE.Sprite(nm);
+    sp.scale.set(14+Math.random()*14,14+Math.random()*14,1);
+    sp.position.set((Math.random()-0.5)*30,(Math.random()-0.5)*18,-20-Math.random()*14);
+    nebulaGroup.add(sp);
+  }
+  scene.add(nebulaGroup);
+
+  /* ---- shooting stars ---- */
+  var shootGeo = new THREE.BufferGeometry();
+  shootGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6),3));
+  var shootMat = new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:0});
+  var shootLine = new THREE.Line(shootGeo, shootMat);
+  scene.add(shootLine);
+  var shootT = 0, shootActive=false, shootStart=null, shootEnd=null;
+  function triggerShootingStar(){
+    var sx=(Math.random()-0.5)*16, sy=6+Math.random()*3;
+    shootStart = new THREE.Vector3(sx,sy,-8);
+    shootEnd = new THREE.Vector3(sx-5,sy-5,-8);
+    shootT=0; shootActive=true;
+  }
+  setInterval(function(){ if(!reduceMotion) triggerShootingStar(); }, 5200);
+
+  /* ---- procedural planet texture generator ---- */
+  function hexToRgb(h){h=h.replace('#','');return [parseInt(h.substring(0,2),16),parseInt(h.substring(2,4),16),parseInt(h.substring(4,6),16)];}
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function mixColor(c1,c2,t){return [lerp(c1[0],c2[0],t),lerp(c1[1],c2[1],t),lerp(c1[2],c2[2],t)];}
+
+  function buildPlanetTexture(p){
+    var W=1024,H=512;
+    var c=document.createElement('canvas'); c.width=W; c.height=H;
+    var ctx=c.getContext('2d');
+    var base=hexToRgb(p.base), mid=hexToRgb(p.mid), hi=hexToRgb(p.highlight);
+    var img = ctx.createImageData(W,H);
+    var bandCount = p.bands? 14 : 6;
+    for(var y=0;y<H;y++){
+      var v = y/H;
+      var bandPhase = Math.sin(v*bandCount*Math.PI*2)*0.5+0.5;
+      var noiseRow = (Math.sin(y*12.9898)*43758.5453)%1;
+      for(var x=0;x<W;x++){
+        var u = x/W;
+        var n = Math.sin(u*40+y*0.7)*0.5+0.5;
+        n = n*0.15 + (Math.random()*0.12);
+        var t = bandPhase*0.6 + n*0.4;
+        var col = mixColor(base, mid, Math.min(1,Math.max(0,t)));
+        if(t>0.78) col = mixColor(col, hi, (t-0.78)/0.22*0.6);
+        var idx=(y*W+x)*4;
+        img.data[idx]=col[0]; img.data[idx+1]=col[1]; img.data[idx+2]=col[2]; img.data[idx+3]=255;
+      }
+    }
+    ctx.putImageData(img,0,0);
+
+    // storm spot (Jupiter / Neptune)
+    if(p.storm){
+      var sx=W*0.62, sy=H*0.58, sw=W*0.14, sh=H*0.09;
+      var g = ctx.createRadialGradient(sx,sy,2,sx,sy,sw);
+      g.addColorStop(0, p.id==='jupiter' ? 'rgba(190,90,60,0.85)':'rgba(255,255,255,0.5)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.save(); ctx.translate(sx,sy); ctx.scale(1,sh/sw); ctx.translate(-sx,-sy);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.ellipse(sx,sy,sw,sw,0,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    // clouds (Earth / Venus)
+    if(p.clouds){
+      ctx.globalAlpha=0.5;
+      for(var i=0;i<26;i++){
+        var cx=Math.random()*W, cy=Math.random()*H*0.9+H*0.05, r=20+Math.random()*70;
+        var cg = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+        cg.addColorStop(0,'rgba(255,255,255,0.65)');
+        cg.addColorStop(1,'rgba(255,255,255,0)');
+        ctx.fillStyle=cg;
+        ctx.save(); ctx.translate(cx,cy); ctx.scale(1.8,0.6); ctx.translate(-cx,-cy);
+        ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.restore();
+      }
+      ctx.globalAlpha=1;
+    }
+    // dust haze (Mars)
+    if(p.dust){
+      ctx.globalAlpha=0.18;
+      ctx.fillStyle = 'rgb('+hi[0]+','+hi[1]+','+hi[2]+')';
+      for(var d=0; d<8; d++){
+        ctx.beginPath();
+        ctx.ellipse(Math.random()*W, Math.random()*H, W*0.18, H*0.05, 0, 0, Math.PI*2);
+        ctx.fill();
+      }
+      ctx.globalAlpha=1;
+    }
+    // snow speckle (Pluto)
+    if(p.snow){
+      ctx.globalAlpha=0.4;
+      for(var s=0;s<300;s++){
+        ctx.fillStyle='rgba(255,255,255,'+(0.2+Math.random()*0.5)+')';
+        ctx.fillRect(Math.random()*W, Math.random()*H, 1.4,1.4);
+      }
+      ctx.globalAlpha=1;
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    return tex;
+  }
+
+  function buildRingTexture(p){
+    var W=512,H=64;
+    var c=document.createElement('canvas'); c.width=W;c.height=H;
+    var ctx=c.getContext('2d');
+    var grad = ctx.createLinearGradient(0,0,W,0);
+    var base = p.accent;
+    grad.addColorStop(0,'rgba(0,0,0,0)');
+    grad.addColorStop(0.12, hexA(base,0.05));
+    grad.addColorStop(0.28, hexA(base,0.55));
+    grad.addColorStop(0.42, hexA(base,0.15));
+    grad.addColorStop(0.55, hexA(base,0.65));
+    grad.addColorStop(0.7, hexA(base,0.25));
+    grad.addColorStop(0.85, hexA(base,0.5));
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+    // fine noise banding
+    for(var i=0;i<200;i++){
+      ctx.fillStyle='rgba(0,0,0,'+(Math.random()*0.12)+')';
+      var xx=Math.random()*W;
+      ctx.fillRect(xx,0,1,H);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+  function hexA(hex,a){var c=hexToRgb(hex);return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';}
+
+  // independent, transparent cloud-layer texture (rotates at its own speed, separate mesh)
+  function buildCloudLayerTexture(tint){
+    var W=512,H=256;
+    var c=document.createElement('canvas'); c.width=W;c.height=H;
+    var ctx=c.getContext('2d');
+    for(var i=0;i<70;i++){
+      var cx=Math.random()*W, cy=Math.random()*H*0.85+H*0.075, r=14+Math.random()*46;
+      var g = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      g.addColorStop(0, hexA(tint,0.55));
+      g.addColorStop(1, hexA(tint,0));
+      ctx.save(); ctx.translate(cx,cy); ctx.scale(2.1,0.55); ctx.translate(-cx,-cy);
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); ctx.restore();
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  // repeating streak texture used for wind-blown dust / storm bands (offset animated at runtime)
+  function buildStreakTexture(tint){
+    var W=512,H=256;
+    var c=document.createElement('canvas'); c.width=W;c.height=H;
+    var ctx=c.getContext('2d');
+    for(var i=0;i<50;i++){
+      var y = Math.random()*H;
+      var w = 40+Math.random()*140;
+      var x = Math.random()*W;
+      var g = ctx.createLinearGradient(x,0,x+w,0);
+      g.addColorStop(0,'rgba(0,0,0,0)');
+      g.addColorStop(0.5, hexA(tint, 0.22+Math.random()*0.2));
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=g;
+      ctx.fillRect(x,y,w,3+Math.random()*5);
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  /* ---- build one mesh group per planet, hidden except active ---- */
+  var planetGroup = new THREE.Group();
+  scene.add(planetGroup);
+  var meshes = {};
+  var moonMesh, moonAngle=0;
+
+  PLANETS.forEach(function(p){
+    var g = new THREE.Group();
+    var geo = new THREE.SphereGeometry(1.55, 64, 64);
+    var tex = buildPlanetTexture(p);
+    var mat = new THREE.MeshStandardMaterial({map:tex, roughness:0.85, metalness:0.05});
+    var sphere = new THREE.Mesh(geo, mat);
+    sphere.rotation.z = (Math.random()-0.5)*0.4;
+    g.add(sphere);
+
+    // atmosphere glow shell
+    var atmGeo = new THREE.SphereGeometry(1.62, 48, 48);
+    var atmMat = new THREE.MeshBasicMaterial({color:new THREE.Color(p.atmosphere), transparent:true, opacity:0.14, side:THREE.BackSide, blending:THREE.AdditiveBlending});
+    var atm = new THREE.Mesh(atmGeo, atmMat);
+    g.add(atm);
+
+    // independent rotating cloud shell (Earth, Venus, and gas giants' banded cloud-tops)
+    if(p.clouds || p.bands){
+      var cloudTex = buildCloudLayerTexture(p.highlight);
+      var cloudGeo = new THREE.SphereGeometry(1.585, 48, 48);
+      var cloudMat = new THREE.MeshStandardMaterial({map:cloudTex, transparent:true, opacity:p.clouds?0.75:0.4, roughness:1, depthWrite:false});
+      var cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+      g.add(cloudMesh);
+      g.userData.cloudMesh = cloudMesh;
+    }
+
+    // dust / storm streak shell (Mars dust storms, Neptune/Jupiter storm bands)
+    if(p.dust || p.storm){
+      var dustTex = buildStreakTexture(p.highlight);
+      var dustGeo = new THREE.SphereGeometry(1.6, 40, 40);
+      var dustMat = new THREE.MeshBasicMaterial({map:dustTex, transparent:true, opacity:0.5, depthWrite:false, blending:THREE.AdditiveBlending});
+      var dustMesh = new THREE.Mesh(dustGeo, dustMat);
+      g.add(dustMesh);
+      g.userData.dustMesh = dustMesh;
+    }
+
+    // fine icy snow particles + stronger glow for Pluto
+    if(p.snow){
+      var snowCount = 140;
+      var snowGeo = new THREE.BufferGeometry();
+      var snowPos = new Float32Array(snowCount*3);
+      for(var si=0; si<snowCount; si++){
+        var sr = 1.7 + Math.random()*0.5;
+        var sth = Math.random()*Math.PI*2, sph = Math.acos(2*Math.random()-1);
+        snowPos[si*3] = sr*Math.sin(sph)*Math.cos(sth);
+        snowPos[si*3+1] = sr*Math.sin(sph)*Math.sin(sth);
+        snowPos[si*3+2] = sr*Math.cos(sph);
+      }
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos,3));
+      var snowMat = new THREE.PointsMaterial({size:0.028, color:0xeaf4ff, transparent:true, opacity:0.85});
+      var snowPoints = new THREE.Points(snowGeo, snowMat);
+      g.add(snowPoints);
+      g.userData.snowPoints = snowPoints;
+    }
+
+    // rings (+ ring particle sparkle + faint shadow band cast on the planet)
+    if(p.rings){
+      var ringTex = buildRingTexture(p);
+      var ringGeo = new THREE.RingGeometry(2.05, 3.3, 128);
+      // fix uv for radial gradient
+      var uv = ringGeo.attributes.uv;
+      var posAttr = ringGeo.attributes.position;
+      for(var i=0;i<uv.count;i++){
+        var vx = posAttr.getX(i), vy = posAttr.getY(i);
+        var rr = Math.sqrt(vx*vx+vy*vy);
+        var rn = (rr-2.05)/(3.3-2.05);
+        uv.setXY(i, rn, 0.5);
+      }
+      var ringMat = new THREE.MeshBasicMaterial({map:ringTex, transparent:true, side:THREE.DoubleSide, opacity:0.9});
+      var ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI/2 - 0.35;
+      g.add(ring);
+      g.userData.ring = ring;
+
+      // sparkling ring particles riding along the same plane
+      var ringParticleCount = 260;
+      var rpGeo = new THREE.BufferGeometry();
+      var rpPos = new Float32Array(ringParticleCount*3);
+      for(var ri=0; ri<ringParticleCount; ri++){
+        var rr2 = 2.1 + Math.random()*1.1;
+        var ang = Math.random()*Math.PI*2;
+        rpPos[ri*3] = Math.cos(ang)*rr2;
+        rpPos[ri*3+1] = (Math.random()-0.5)*0.05;
+        rpPos[ri*3+2] = Math.sin(ang)*rr2;
+      }
+      rpGeo.setAttribute('position', new THREE.BufferAttribute(rpPos,3));
+      var rpMat = new THREE.PointsMaterial({size:0.02, color:new THREE.Color(p.accent), transparent:true, opacity:0.8});
+      var ringParticles = new THREE.Points(rpGeo, rpMat);
+      ringParticles.rotation.copy(ring.rotation);
+      g.add(ringParticles);
+
+      // faint shadow arc cast by the rings onto the sphere near the equator
+      var shadowGeo = new THREE.RingGeometry(1.56, 1.72, 64, 1, 0, Math.PI);
+      var shadowMat = new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.22, side:THREE.DoubleSide, depthWrite:false});
+      var shadowRing = new THREE.Mesh(shadowGeo, shadowMat);
+      shadowRing.rotation.x = Math.PI/2 - 0.35;
+      shadowRing.rotation.z = Math.PI;
+      g.add(shadowRing);
+    }
+
+    g.visible = false;
+    g.userData.sphere = sphere;
+    g.userData.speed = p.rot;
+    planetGroup.add(g);
+    meshes[p.id] = g;
+  });
+
+  // moon for earth
+  var moonGeo = new THREE.SphereGeometry(0.2,24,24);
+  var moonMat = new THREE.MeshStandardMaterial({color:0xbfbfc7, roughness:1});
+  moonMesh = new THREE.Mesh(moonGeo, moonMat);
+  meshes.earth.add(moonMesh);
+
+  var currentPlanetId = 'earth';
+  meshes.earth.visible = true;
+  planetGroup.position.x = targetX;
+
+  function triggerWarp(){
+    // camera FOV punch (the "flying through space" feel)
+    gsap.to(camera, {fov:64, duration:0.55, ease:'power2.in', onUpdate:function(){camera.updateProjectionMatrix();}});
+    gsap.to(camera, {fov:42, duration:0.9, ease:'power3.out', delay:0.55, onUpdate:function(){camera.updateProjectionMatrix();}});
+
+    // hyperspace star-streak overlay
+    gsap.to(warpOverlayEl, {opacity:0.85, duration:0.45, ease:'power2.in'});
+    gsap.to(warpOverlayEl, {opacity:0, duration:1.0, ease:'power2.out', delay:0.5});
+    gsap.to(lensFlareEl, {opacity:0, duration:0.3});
+
+    // starfield speed boost, driven by a single proxy value read in the render loop
+    var boostProxy = {v:0};
+    gsap.to(boostProxy, {v:1, duration:0.5, ease:'power2.in', onUpdate:function(){ warpBoost = boostProxy.v; }});
+    gsap.to(boostProxy, {v:0, duration:1.1, ease:'power2.out', delay:0.5, onUpdate:function(){ warpBoost = boostProxy.v; }});
+
+    // brief camera zoom punch toward the planet mid-transition
+    var zoomProxy = {v:0};
+    gsap.to(zoomProxy, {v:1.4, duration:0.5, ease:'power2.in', onUpdate:function(){ warpZoomPunch = zoomProxy.v; }});
+    gsap.to(zoomProxy, {v:0, duration:1.1, ease:'power2.out', delay:0.5, onUpdate:function(){ warpZoomPunch = zoomProxy.v; }});
+  }
+
+  function setActivePlanet(id){
+    if(id===currentPlanetId || !meshes[id]) return;
+    var prev = meshes[currentPlanetId];
+    var next = meshes[id];
+    currentPlanetId = id;
+
+    triggerWarp();
+
+    // old world slowly rotates away and shrinks before the new one arrives (sequential, not simultaneous)
+    if(prev && prev!==next){
+      gsap.to(prev.rotation, {y:prev.rotation.y+0.9, duration:0.85, ease:'power1.in'});
+      gsap.to(prev.scale, {x:0.001,y:0.001,z:0.001, duration:0.8, ease:'power2.in', onComplete:function(){ prev.visible=false; }});
+    }
+
+    // new world fades/scales in slightly after the warp flight begins
+    next.visible = true;
+    next.scale.set(0.001,0.001,0.001);
+    gsap.to(next.scale, {x:1,y:1,z:1, duration:1.3, ease:'power3.out', delay:0.55});
+    gsap.fromTo(next.rotation, {y:next.rotation.y-0.7}, {y:next.rotation.y, duration:1.6, ease:'power2.out', delay:0.55});
+
+    var pdata = PLANETS.find(function(x){return x.id===id;});
+    if(pdata){
+      // lighting change synchronized with the transition
+      var newColor = new THREE.Color(pdata.accent);
+      gsap.to(sun.color, {r:1, g:1, b:1, duration:1.2, delay:0.5});
+      gsap.to(rim.color, {r:newColor.r, g:newColor.g, b:newColor.b, duration:1.2, delay:0.5});
+      document.documentElement.style.setProperty('--accent', pdata.accent);
+      document.documentElement.style.setProperty('--accent-soft', hexA(pdata.accent,0.32));
+    }
+    document.querySelectorAll('.rail-dot').forEach(function(d){
+      var railMap = {hero:'earth', mercury:'mercury', venus:'venus', earth:'earth', mars:'mars', jupiter:'jupiter', saturn:'saturn', uranus:'uranus', neptune:'neptune', pluto:'pluto'};
+    });
+  }
+
+  /* rail active state driven separately by section id, not planet id (hero vs earth share) */
+  function setActiveRail(sectionId){
+    document.querySelectorAll('.rail-dot').forEach(function(d){
+      d.classList.toggle('active', d.dataset.target===sectionId);
+    });
+  }
+
+  /* =========================================================
+     CHARACTER-SPLIT MASK REVEAL for big titles
+  ==========================================================*/
+  function splitTitle(el){
+    var text = el.textContent;
+    el.textContent = '';
+    var wrap = document.createElement('span');
+    wrap.className = 'split-line';
+    text.split('').forEach(function(ch){
+      var s = document.createElement('span');
+      s.className = 'letter';
+      s.textContent = ch === ' ' ? '\u00A0' : ch;
+      wrap.appendChild(s);
+    });
+    el.appendChild(wrap);
+    return wrap.querySelectorAll('.letter');
+  }
+  document.querySelectorAll('.planet-title').forEach(function(el){
+    var letters = splitTitle(el);
+    gsap.set(letters, {yPercent:115, opacity:0});
+    el._letters = letters;
+  });
+
+  /* =========================================================
+     SCROLLTRIGGER: per-section binding
+  ==========================================================*/
+  var sectionMeta = [
+    {sel:'#hero', planet:'earth'},
+    {sel:'#mercury', planet:'mercury'},
+    {sel:'#venus', planet:'venus'},
+    {sel:'#earth', planet:'earth'},
+    {sel:'#mars', planet:'mars'},
+    {sel:'#jupiter', planet:'jupiter'},
+    {sel:'#saturn', planet:'saturn'},
+    {sel:'#uranus', planet:'uranus'},
+    {sel:'#neptune', planet:'neptune'},
+    {sel:'#pluto', planet:'pluto'}
+  ];
+
+  sectionMeta.forEach(function(s, si){
+    var el = document.querySelector(s.sel);
+    if(!el) return;
+    ScrollTrigger.create({
+      trigger: el,
+      start:'top center',
+      end:'bottom center',
+      onEnter: function(){ setActivePlanet(s.planet); setActiveRail(el.id); document.body.classList.toggle('on-mercury', s.sel==='#mercury'); },
+      onEnterBack: function(){ setActivePlanet(s.planet); setActiveRail(el.id); document.body.classList.toggle('on-mercury', s.sel==='#mercury'); }
+    });
+
+    // reveal animation for content inside this section (fade + slide + blur, title gets character mask reveal)
+    var reveals = Array.prototype.slice.call(el.querySelectorAll('.reveal'));
+    var titleEl = el.querySelector('.planet-title');
+    var otherReveals = reveals.filter(function(r){ return r!==titleEl; });
+    gsap.set(otherReveals, {opacity:0, y:34, filter:'blur(6px)'});
+
+    ScrollTrigger.create({
+      trigger: el,
+      start:'top 68%',
+      onEnter: function(){
+        if(titleEl && titleEl._letters){
+          gsap.to(titleEl._letters, {yPercent:0, opacity:1, duration:1.1, stagger:0.028, ease:'power4.out'});
+        }
+        gsap.to(otherReveals, {opacity:1, y:0, filter:'blur(0px)', duration:1, stagger:0.09, ease:'power3.out', delay:0.15});
+        animateCounters(el);
+      },
+      onLeaveBack: function(){
+        if(titleEl && titleEl._letters){ gsap.to(titleEl._letters, {yPercent:115, opacity:0, duration:0.5, stagger:0.01}); }
+        gsap.to(otherReveals, {opacity:0, y:24, filter:'blur(6px)', duration:0.5, stagger:0.04});
+      }
+    });
+
+    // cinematic camera choreography: orbit + zoom tied to scroll progress through this section
+    var dir = si%2===0 ? 1 : -1;
+    ScrollTrigger.create({
+      trigger: el, start:'top bottom', end:'bottom top', scrub:1.1,
+      onUpdate:function(self){
+        cameraChoreo.theta = dir * (self.progress-0.5) * 0.9;
+        cameraChoreo.phi = Math.sin(self.progress*Math.PI) * 0.22;
+        cameraChoreo.radius = 9 - Math.sin(self.progress*Math.PI) * 1.6;
+      }
+    });
+  });
+
+  // gentle camera zoom tied to overall scroll
+  ScrollTrigger.create({
+    trigger: 'main', start:'top top', end:'bottom bottom', scrub:1,
+    onUpdate: function(self){
+      camera.position.z = 9 - self.progress*1.2;
+    }
+  });
+
+  gsap.utils.toArray('#galleryGrid > div, #timelineList > div').forEach(function(el){
+    gsap.set(el,{opacity:0,y:30});
+    ScrollTrigger.create({
+      trigger: el, start:'top 85%',
+      onEnter: function(){ gsap.to(el,{opacity:1,y:0,duration:0.8,ease:'power3.out'}); }
+    });
+  });
+
+  /* =========================================================
+     MOUSE PARALLAX + CURSOR + MAGNETIC BUTTONS + CARD TILT
+  ==========================================================*/
+  var mouseX=0, mouseY=0, curX=0, curY=0;
+
+  // particle trail: a handful of dots following the cursor with staggered lag
+  var TRAIL_COUNT = isTouch ? 0 : 7;
+  var trailDots = [];
+  var trailHost = document.getElementById('cursor-trail');
+  for(var ti=0; ti<TRAIL_COUNT; ti++){
+    var td = document.createElement('div');
+    td.className = 'trail-dot';
+    trailHost.appendChild(td);
+    trailDots.push({el:td, x:0, y:0});
+  }
+  var trailHead = {x:window.innerWidth/2, y:window.innerHeight/2};
+
+  window.addEventListener('mousemove', function(e){
+    mouseX = (e.clientX/window.innerWidth - 0.5);
+    mouseY = (e.clientY/window.innerHeight - 0.5);
+    trailHead.x = e.clientX; trailHead.y = e.clientY;
+    gsap.to('#cursor-dot', {x:e.clientX, y:e.clientY, duration:0.05});
+    gsap.to('#cursor-glow', {x:e.clientX, y:e.clientY, duration:0.35, ease:'power2.out'});
+  });
+
+  (function trailLoop(){
+    requestAnimationFrame(trailLoop);
+    var px = trailHead.x, py = trailHead.y;
+    trailDots.forEach(function(d, i){
+      d.x += (px - d.x) * 0.32;
+      d.y += (py - d.y) * 0.32;
+      d.el.style.transform = 'translate('+d.x+'px,'+d.y+'px) translate(-50%,-50%)';
+      d.el.style.opacity = (0.35 - i*0.045).toFixed(2);
+      d.el.style.width = d.el.style.height = (5 - i*0.45)+'px';
+      px = d.x; py = d.y;
+    });
+  })();
+
+  document.querySelectorAll('a,button,.fact-card').forEach(function(el){
+    el.addEventListener('mouseenter', function(){
+      var glow = document.getElementById('cursor-glow');
+      glow.style.width='58px'; glow.style.height='58px';
+      glow.style.borderColor='rgba(255,255,255,0.95)';
+      glow.style.background='rgba(255,255,255,0.06)';
+    });
+    el.addEventListener('mouseleave', function(){
+      var glow = document.getElementById('cursor-glow');
+      glow.style.width='26px'; glow.style.height='26px';
+      glow.style.borderColor='rgba(255,255,255,0.55)';
+      glow.style.background='transparent';
+    });
+  });
+
+  // magnetic buttons
+  document.querySelectorAll('[data-magnetic]').forEach(function(btn){
+    btn.addEventListener('mousemove', function(e){
+      var r = btn.getBoundingClientRect();
+      var relX = e.clientX - r.left - r.width/2;
+      var relY = e.clientY - r.top - r.height/2;
+      gsap.to(btn, {x:relX*0.35, y:relY*0.5, duration:0.4, ease:'power2.out'});
+    });
+    btn.addEventListener('mouseleave', function(){
+      gsap.to(btn, {x:0, y:0, duration:0.6, ease:'elastic.out(1,0.4)'});
+    });
+  });
+
+  // card tilt
+  document.addEventListener('mousemove', function(e){
+    document.querySelectorAll('.fact-card').forEach(function(card){
+      var r = card.getBoundingClientRect();
+      if(e.clientX<r.left-40||e.clientX>r.right+40||e.clientY<r.top-40||e.clientY>r.bottom+40) return;
+      var px = (e.clientX-r.left)/r.width - 0.5;
+      var py = (e.clientY-r.top)/r.height - 0.5;
+      gsap.to(card, {rotateX: -py*8, rotateY: px*8, transformPerspective:600, duration:0.4, ease:'power2.out'});
+    });
+  });
+  document.querySelectorAll('.fact-card').forEach(function(card){
+    card.addEventListener('mouseleave', function(){ gsap.to(card,{rotateX:0,rotateY:0,duration:0.6}); });
+  });
+
+  /* ---- floating idle motion: cards, pills, logo drift gently at rest ---- */
+  if(!reduceMotion){
+    document.querySelectorAll('.fact-card').forEach(function(card, i){
+      gsap.to(card, {y:'+=9', duration:2.4+Math.random()*1.2, repeat:-1, yoyo:true, ease:'sine.inOut', delay:i*0.06});
+    });
+    document.querySelectorAll('.btn-solid, .btn-outline, .cta-pill').forEach(function(btn, i){
+      gsap.to(btn, {y:'+=6', duration:2.6+Math.random()*1, repeat:-1, yoyo:true, ease:'sine.inOut', delay:i*0.12});
+    });
+    var logoOrb = document.querySelector('.logo-orb');
+    if(logoOrb) gsap.to(logoOrb, {y:-3, scale:1.15, duration:1.6, repeat:-1, yoyo:true, ease:'sine.inOut'});
+  }
+
+  /* =========================================================
+     NAVBAR SCROLL STATE
+  ==========================================================*/
+  var header = document.getElementById('siteHeader');
+  window.addEventListener('scroll', function(){
+    header.classList.toggle('scrolled', window.scrollY > 60);
+  }, {passive:true});
+
+  /* =========================================================
+     RENDER LOOP
+  ==========================================================*/
+  function onResize(){
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    isMobile = window.innerWidth < 900;
+    targetX = isMobile ? 0 : 2.0;
+  }
+  window.addEventListener('resize', onResize);
+
+  var tabVisible = true;
+  document.addEventListener('visibilitychange', function(){ tabVisible = !document.hidden; });
+
+  var sunWorldPos = new THREE.Vector3(-6,3,6);
+  var ndcTmp = new THREE.Vector3();
+  var clock = new THREE.Clock();
+  var frameSkip = 0;
+
+  function animate(){
+    requestAnimationFrame(animate);
+    if(!tabVisible) return;
+    var dt = Math.min(clock.getDelta(), 0.05);
+    var t = clock.elapsedTime;
+
+    // planet parallax + smooth x position
+    planetGroup.position.x += (targetX - planetGroup.position.x)*0.04;
+    planetGroup.position.y += ((-mouseY*0.4) - planetGroup.position.y)*0.04;
+    planetGroup.rotation.y += (mouseX*0.3 - planetGroup.rotation.y)*0.03;
+
+    // rotate active planet (surface) + independently rotating cloud shell + dust/storm drift
+    var active = meshes[currentPlanetId];
+    if(active && active.userData.sphere){
+      active.userData.sphere.rotation.y += dt * active.userData.speed * 0.12;
+    }
+    if(active && active.userData.cloudMesh){
+      active.userData.cloudMesh.rotation.y += dt * active.userData.speed * 0.19;
+    }
+    if(active && active.userData.dustMesh){
+      active.userData.dustMesh.rotation.y += dt * 0.05;
+      active.userData.dustMesh.material.map.offset.x += dt*0.015;
+    }
+    if(active && active.userData.ring){
+      active.userData.ring.rotation.z += dt*0.01;
+    }
+    if(active && active.userData.snowPoints){
+      var sp = active.userData.snowPoints.geometry.attributes.position.array;
+      for(var i=1;i<sp.length;i+=3){ sp[i]-=dt*0.05; if(sp[i]<-2){ sp[i]=2; } }
+      active.userData.snowPoints.geometry.attributes.position.needsUpdate = true;
+    }
+
+    // moon orbit
+    if(currentPlanetId==='earth'){
+      moonAngle += dt*0.35;
+      moonMesh.position.set(Math.cos(moonAngle)*2.4, Math.sin(moonAngle*0.6)*0.3, Math.sin(moonAngle)*2.4);
+    }
+
+    // --- cinematic orbit camera: smoothed spherical path around the planet ---
+    cameraChoreoSmoothed.theta += (cameraChoreo.theta - cameraChoreoSmoothed.theta)*0.05;
+    cameraChoreoSmoothed.phi += (cameraChoreo.phi - cameraChoreoSmoothed.phi)*0.05;
+    cameraChoreoSmoothed.radius += (cameraChoreo.radius - cameraChoreoSmoothed.radius)*0.05;
+
+    var focus = planetGroup.position;
+    var theta = cameraChoreoSmoothed.theta + Math.sin(t*0.08)*0.05;
+    var phi = cameraChoreoSmoothed.phi + 0.12;
+    var radius = cameraChoreoSmoothed.radius - warpZoomPunch;
+
+    camera.position.x = focus.x + Math.sin(theta)*radius*0.35;
+    camera.position.y = focus.y + Math.sin(phi)*2.2 + Math.cos(t*0.1)*0.08;
+    camera.position.z = Math.cos(theta)*radius*0.9;
+    camera.lookAt(focus.x*0.6, focus.y*0.15, 0);
+
+    if(camera.fov !== camera._lastFov){ camera.updateProjectionMatrix(); camera._lastFov = camera.fov; }
+
+    // starfield drift (subtle base rotation, boosted during warp)
+    var starSpeed = 1 + warpBoost*14;
+    starsNear.rotation.y += dt*0.004*starSpeed;
+    starsFar.rotation.y += dt*0.002*starSpeed;
+    starsNear.position.z += warpBoost*dt*40;
+    if(starsNear.position.z>20) starsNear.position.z = 0;
+    nebulaGroup.rotation.y += dt*0.0012;
+
+    // shooting star anim
+    if(shootActive){
+      shootT += dt*1.4;
+      if(shootT>=1){ shootActive=false; shootMat.opacity=0; }
+      else{
+        var p1 = shootStart.clone().lerp(shootEnd, shootT);
+        var p0 = shootStart.clone().lerp(shootEnd, Math.max(0,shootT-0.15));
+        var arr = shootGeo.attributes.position.array;
+        arr[0]=p0.x; arr[1]=p0.y; arr[2]=p0.z;
+        arr[3]=p1.x; arr[4]=p1.y; arr[5]=p1.z;
+        shootGeo.attributes.position.needsUpdate = true;
+        shootMat.opacity = Math.sin(Math.min(1,shootT)*Math.PI);
+      }
+    }
+
+    renderer.render(scene, camera);
+
+    // lens flare: project sun position to screen space (skip every other frame for perf)
+    frameSkip++;
+    if(frameSkip%2===0){
+      ndcTmp.copy(sunWorldPos).project(camera);
+      if(ndcTmp.z < 1){
+        var sx = (ndcTmp.x*0.5+0.5) * window.innerWidth;
+        var sy = (-ndcTmp.y*0.5+0.5) * window.innerHeight;
+        var edge = Math.min(1, Math.max(0, 1 - (Math.abs(ndcTmp.x)+Math.abs(ndcTmp.y))*0.4));
+        lensFlareEl.style.transform = 'translate('+sx+'px,'+sy+'px)';
+        lensFlareEl.style.opacity = (0.55*edge).toFixed(2);
+      } else {
+        lensFlareEl.style.opacity = 0;
+      }
+    }
+  }
+  animate();
+
+  /* =========================================================
+     FOOTER MINI GALAXY CANVAS
+  ==========================================================*/
+  var fc = document.getElementById('footer-canvas');
+  var fctx = fc.getContext('2d');
+  function sizeFooterCanvas(){
+    var parent = fc.parentElement;
+    fc.width = parent.offsetWidth; fc.height = parent.offsetHeight;
+  }
+  sizeFooterCanvas();
+  window.addEventListener('resize', sizeFooterCanvas);
+  var fStars = [];
+  for(var i=0;i<160;i++){
+    fStars.push({x:Math.random(), y:Math.random(), r:Math.random()*1.4+0.2, a:Math.random()});
+  }
+  function drawFooter(){
+    requestAnimationFrame(drawFooter);
+    fctx.clearRect(0,0,fc.width,fc.height);
+    var t = Date.now()*0.0002;
+    fStars.forEach(function(s){
+      var tw = 0.5+0.5*Math.sin(t*4 + s.x*20);
+      fctx.fillStyle = 'rgba(180,200,255,'+(s.a*tw*0.9)+')';
+      fctx.beginPath();
+      fctx.arc(s.x*fc.width, s.y*fc.height, s.r, 0, Math.PI*2);
+      fctx.fill();
+    });
+  }
+  drawFooter();
+
+  /* =========================================================
+     CINEMATIC LOADER
+     — a small dedicated Three.js scene with its own rotating
+       planet, a 2D particle drift, animated progress + status
+       copy, and a camera-zoom reveal into the main scene.
+  ==========================================================*/
+  (function(){
+    var loaderEl = document.getElementById('loader');
+    var loaderFill = document.getElementById('loaderFill');
+    var loaderPct = document.getElementById('loaderPct');
+    var loaderStatus = document.getElementById('loaderStatus');
+    var statusMsgs = ['Calibrating orbit','Charting stars','Warming thrusters','Mapping terrain','Aligning rings','Engaging warp'];
+    var statusIdx = 0;
+    var statusTimer = setInterval(function(){
+      statusIdx = (statusIdx+1) % statusMsgs.length;
+      if(loaderStatus) loaderStatus.textContent = statusMsgs[statusIdx];
+    }, 900);
+
+    // --- mini rotating planet (reuses the same procedural earth texture) ---
+    var lc = document.getElementById('loader-canvas');
+    var lRenderer = new THREE.WebGLRenderer({canvas:lc, antialias:true, alpha:true});
+    lRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    var lScene = new THREE.Scene();
+    var lCamera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
+    lCamera.position.set(0,0,5.4);
+    var lLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    lLight.position.set(-4,2,4);
+    lScene.add(lLight);
+    lScene.add(new THREE.AmbientLight(0x223355, 0.6));
+    var earthData = PLANETS.find(function(p){return p.id==='earth';});
+    var lTex = buildPlanetTexture(earthData);
+    var lSphere = new THREE.Mesh(new THREE.SphereGeometry(1.7,48,48), new THREE.MeshStandardMaterial({map:lTex, roughness:0.85}));
+    lScene.add(lSphere);
+    var lAtm = new THREE.Mesh(new THREE.SphereGeometry(1.78,32,32), new THREE.MeshBasicMaterial({color:0x5ab7ff, transparent:true, opacity:0.18, side:THREE.BackSide, blending:THREE.AdditiveBlending}));
+    lScene.add(lAtm);
+
+    function sizeLoaderCanvas(){
+      var s = Math.min(340, window.innerWidth*0.7);
+      lc.style.width = s+'px'; lc.style.height = s+'px';
+      lc.style.position='absolute'; lc.style.left='50%'; lc.style.top='38%';
+      lc.style.transform='translate(-50%,-50%)';
+      lRenderer.setSize(s,s,false);
+      lCamera.aspect = 1; lCamera.updateProjectionMatrix();
+    }
+    sizeLoaderCanvas();
+    window.addEventListener('resize', sizeLoaderCanvas);
+
+    var loaderActive = true;
+    var lClock = new THREE.Clock();
+    function loaderAnimate(){
+      if(!loaderActive) return;
+      requestAnimationFrame(loaderAnimate);
+      var dt = lClock.getDelta();
+      lSphere.rotation.y += dt*0.35;
+      lRenderer.render(lScene, lCamera);
+    }
+    loaderAnimate();
+
+    // --- drifting space-dust particle canvas ---
+    var pc = document.getElementById('loader-particles');
+    var pctx = pc.getContext('2d');
+    function sizeParticleCanvas(){ pc.width = window.innerWidth; pc.height = window.innerHeight; }
+    sizeParticleCanvas();
+    window.addEventListener('resize', sizeParticleCanvas);
+    var dustCount = isMobile ? 60 : 130;
+    var dust = [];
+    for(var i=0;i<dustCount;i++){
+      dust.push({x:Math.random(), y:Math.random(), r:Math.random()*1.3+0.2, vx:(Math.random()-0.5)*0.00025, vy:(Math.random()-0.5)*0.00025, a:Math.random()*0.8+0.2});
+    }
+    function drawLoaderParticles(){
+      if(!loaderActive) return;
+      requestAnimationFrame(drawLoaderParticles);
+      pctx.clearRect(0,0,pc.width,pc.height);
+      dust.forEach(function(d){
+        d.x += d.vx; d.y += d.vy;
+        if(d.x<0)d.x=1; if(d.x>1)d.x=0; if(d.y<0)d.y=1; if(d.y>1)d.y=0;
+        pctx.fillStyle = 'rgba(180,200,255,'+d.a+')';
+        pctx.beginPath();
+        pctx.arc(d.x*pc.width, d.y*pc.height, d.r, 0, Math.PI*2);
+        pctx.fill();
+      });
+    }
+    drawLoaderParticles();
+
+    // --- progress + status, then a cinematic camera-zoom reveal into the main scene ---
+    var pct = 0;
+    var loadTimer = setInterval(function(){
+      pct += Math.random()*16;
+      if(pct>=100){ pct=100; clearInterval(loadTimer); finish(); }
+      else { loaderFill.style.width = pct+'%'; loaderPct.textContent = Math.floor(pct)+'%'; }
+    }, 170);
+
+    var finished = false;
+    function finish(){
+      if(finished) return; finished = true;
+      loaderFill.style.width='100%';
+      loaderPct.textContent='100%';
+      clearInterval(statusTimer);
+      if(loaderStatus) loaderStatus.textContent = 'Ready';
+      setTimeout(function(){
+        loaderEl.classList.add('hidden');
+        loaderActive = false;
+        lRenderer.dispose();
+        ScrollTrigger.refresh();
+        setActiveRail('hero');
+        // cinematic arrival: zoom the main camera in from deep space
+        gsap.to(cameraChoreoSmoothed, {radius:9, duration:2.6, ease:'power3.out'});
+        gsap.fromTo(camera, {fov:30}, {fov:42, duration:2.2, ease:'power2.out', onUpdate:function(){camera.updateProjectionMatrix();}});
+      }, 450);
+    }
+
+    window.addEventListener('load', function(){
+      setTimeout(function(){
+        pct = 100; clearInterval(loadTimer); finish();
+      }, 1300);
+    });
+  })();
+
+})();
+</script>
+</body>
+</html>
